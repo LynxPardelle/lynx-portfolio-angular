@@ -1,5 +1,6 @@
 import { Component, effect, inject, RESPONSE_INIT } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { DatePipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
@@ -16,12 +17,18 @@ const loading: ReaderState = { status: 'loading', article: null };
 
 @Component({
   selector: 'blog-reader',
-  imports: [RouterLink, ContentStatusComponent],
+  imports: [RouterLink, ContentStatusComponent, DatePipe],
   template: `
     <article class="portfolio-surface">
       <a class="portfolio-btn portfolio-btn-secondary" [routerLink]="publicHref('/blog')">Blog</a>
       @if (state().article; as item) {
         <h1>{{ english ? (item.titleEng || item.title) : item.title }}</h1>
+        <p><a [routerLink]="publicHref('/cv')">Alec Montaño · Lynx Pardelle</a>
+          · <time [attr.datetime]="item.create_at">{{ item.create_at | date:'yyyy-MM-dd' }}</time>
+          @if (item.editorial?.dateModified; as modified) {
+            · {{ english ? 'Updated' : 'Actualizado' }} <time [attr.datetime]="modified">{{ modified | date:'yyyy-MM-dd' }}</time>
+          }
+        </p>
         @if (item.taxonomy?.length) {
           <dl class="taxonomy">
             @for (group of groups; track group.kind) {
@@ -111,7 +118,11 @@ export class BlogReaderComponent {
       const title = english ? article.titleEng : article.title;
       if (title?.trim() && (!english || hasTranslation)) {
         const subtitle = (english ? article.subtitleEng : article.subtitle) || '';
-        this.discovery.apply(url, { title: title.trim(), description: subtitle.replace(/<[^>]*>/g, '').trim(), hasTranslation });
+        const body = (english ? article.introEng : article.intro) || '';
+        const plain = (subtitle || body).replace(/<[^>]*>/g, ' ').replace(/&[^;\s]+;/g, ' ').replace(/\s+/g, ' ').trim();
+        this.discovery.apply(url, { title: title.trim(), description: plain.slice(0, 170), hasTranslation,
+          publishedAt: article.create_at ? new Date(article.create_at).toISOString() : undefined,
+          modifiedAt: article.editorial?.dateModified, sources: article.editorial?.sources });
       }
     });
   }

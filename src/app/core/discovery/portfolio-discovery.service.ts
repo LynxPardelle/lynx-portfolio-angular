@@ -9,6 +9,9 @@ interface ArticleDiscovery {
   title: string;
   description: string;
   hasTranslation: boolean;
+  publishedAt?: string;
+  modifiedAt?: string;
+  sources?: string[];
 }
 
 const IMAGE = PORTFOLIO_ORIGIN + '/assets/images/lynxpardelle-presskit.jpg';
@@ -66,7 +69,22 @@ export class PortfolioDiscovery {
       this.link('alternate', PORTFOLIO_ORIGIN + portfolioPath(localizedPath, 'en'), 'en');
       this.link('alternate', PORTFOLIO_ORIGIN + portfolioPath(localizedPath, 'es'), 'x-default');
     }
-    if (route.kind === 'public') {
+    if (route.kind === 'article' && article) {
+      const schema = this.doc.createElement('script');
+      schema.type = 'application/ld+json';
+      schema.setAttribute('data-portfolio-discovery', '');
+      schema.textContent = JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'BlogPosting', '@id': canonical + '#article',
+        mainEntityOfPage: canonical, url: canonical, headline: article.title, description,
+        inLanguage: route.language,
+        author: { '@type': 'Person', '@id': PORTFOLIO_PERSON, name: 'Alec Jonathan Montaño Romero',
+          alternateName: 'Lynx Pardelle', url: PORTFOLIO_ORIGIN + '/cv' },
+        ...(article.publishedAt && { datePublished: article.publishedAt }),
+        ...(article.modifiedAt && { dateModified: article.modifiedAt }),
+        citation: article.sources || [],
+      }).replace(/</g, '\\u003c');
+      this.doc.head.appendChild(schema);
+    } else if (route.kind === 'public') {
       const schema = this.doc.createElement('script');
       schema.type = 'application/ld+json';
       schema.setAttribute('data-portfolio-discovery', '');

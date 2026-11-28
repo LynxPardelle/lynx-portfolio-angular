@@ -47,7 +47,7 @@ export interface IArticle {
   show: boolean;
   taxonomy?: ArticleTerm[];
   create_at: Date;
-  editorial?: { category: string; sources: string[]; eventDate: string; revision: number; origin: string };
+  editorial?: { category: string; sources: string[]; eventDate: string; revision: number; origin: string; dateModified?: string };
 }
 
 export interface IArticleCat {
